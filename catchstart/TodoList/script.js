@@ -3,8 +3,88 @@ let taskInput = document.querySelector("#task");
 let addBtn = document.querySelector("#button");
 let taskList = document.querySelector("#taskList");
 
+let allBtn = document.querySelector("#all");
+let pendingBtn = document.querySelector("#pending");
+let completedBtn = document.querySelector("#completed");
 
-addBtn.addEventListener("click", function () {
+// STEP 1: Load saved tasks when website opens
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+let currentFilter = "all";
+
+// STEP 2: Save tasks in LocalStorage
+function saveTasks() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+// STEP 3: Display tasks
+function displayTasks() {
+
+    taskList.innerHTML = "";
+
+    tasks.forEach(function(task, index) {
+
+        // Apply filters
+        if (currentFilter === "pending" && task.completed) return;
+        if (currentFilter === "completed" && !task.completed) return;
+
+        let li = document.createElement("li");
+
+        // Checkbox
+        let checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+
+        // Task text
+        let span = document.createElement("span");
+        span.textContent = task.text;
+
+        if (task.completed) {
+            li.classList.add("completed");
+        }
+
+        // Checkbox event
+        checkbox.addEventListener("change", function() {
+            tasks[index].completed = checkbox.checked;
+            saveTasks();
+            displayTasks();
+        });
+
+        // Edit button
+        let editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+
+        editBtn.addEventListener("click", function() {
+            let newTask = prompt("Enter updated task:", task.text);
+
+            if (newTask !== null && newTask.trim() !== "") {
+                tasks[index].text = newTask.trim();
+                saveTasks();
+                displayTasks();
+            }
+        });
+
+        // Delete button
+        let deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+
+        deleteBtn.addEventListener("click", function() {
+            tasks.splice(index, 1);
+            saveTasks();
+            displayTasks();
+        });
+
+        li.appendChild(checkbox);
+        li.appendChild(span);
+        li.appendChild(editBtn);
+        li.appendChild(deleteBtn);
+
+        taskList.appendChild(li);
+    });
+}
+
+// STEP 4: Add new task
+addBtn.addEventListener("click", function() {
 
     let text = taskInput.value.trim();
 
@@ -13,94 +93,36 @@ addBtn.addEventListener("click", function () {
         return;
     }
 
-    // Create list item
-    let li = document.createElement("li");
+    let newTask = {
+        id: Date.now(),
+        text: text,
+        completed: false
+    };
 
-    // Create task text
-    let span = document.createElement("span");
-    span.textContent = text;
-    
-li.classList.toggle("completed");
-    //create task using checkbox
+    tasks.push(newTask);
 
-    let checkbox =document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.textContent = text; 
+    saveTasks();
+    displayTasks();
 
-
-checkbox.addEventListener("change", function () {
-    li.classList.toggle("completed");
-});
-   //create delete button
-   let EditBtn =document.createElement("button");
-   EditBtn.textContent = "Edit";
-   EditBtn.style.backgroundColor="greenyellow";
-
-    // Create delete button
-    let deleteBtn = document.createElement("button");
-    deleteBtn.textContent = "Delete";
-
-    // Delete task when button is clicked
-    deleteBtn.addEventListener("click", function () {
-        li.remove();
-    });
-    //edit task when button is clicked
-   EditBtn.addEventListener("click", function () {
-    let newTask = prompt("Enter your updated task:", span.textContent);
-    if (newTask !== null && newTask.trim() !== "") {
-        span.textContent = newTask.trim();
-    }
-
-});
-let allBtn = document.querySelector("#all");
-let pendingBtn = document.querySelector("#pending");
-let completedBtn = document.querySelector("#completed");
-pendingBtn.addEventListener("click",function(){
-    let tasks = taskList.querySelectorAll("li");
-    tasks.forEach(function(li) {
-let checkbox = li.querySelector("input[type='checkbox']");
-if(checkbox.checked){
-    li.style.display = "none"; // Hide
-
-}
-else{
-li.style.display = "flex"; // Show
-}
-});
-})
-completedBtn.addEventListener("click", function () {
-    let tasks = taskList.querySelectorAll("li");
-
-    tasks.forEach(function (li) {
-        let checkbox = li.querySelector("input[type='checkbox']");
-
-        if (checkbox.checked) {
-            li.style.display = "flex";
-        } else {
-            li.style.display = "none";
-        }
-    });
-});
-allBtn.addEventListener("click", function () {
-    let tasks = taskList.querySelectorAll("li");
-
-    tasks.forEach(function (li) {
-            li.style.display = "flex";
-    });
-});
-    // Add elements inside li
-    li.appendChild(checkbox);
-    li.appendChild(span);
-    li.appendChild(deleteBtn);
-    li.appendChild(EditBtn);
-    li.style.display = "none";
-    li.style.display = "flex";
-
-    // Add li inside ul
-    taskList.appendChild(li);
-
-    // Clear input
     taskInput.value = "";
     taskInput.focus();
-
 });
+
+// STEP 5: Filters
+allBtn.addEventListener("click", function() {
+    currentFilter = "all";
+    displayTasks();
+});
+
+pendingBtn.addEventListener("click", function() {
+    currentFilter = "pending";
+    displayTasks();
+});
+
+completedBtn.addEventListener("click", function() {
+    currentFilter = "completed";
+    displayTasks();
+});
+
+// STEP 6: Display saved tasks when page loads
+displayTasks();
